@@ -6,3 +6,4 @@ pub mod gravatar;
 pub mod photo;
 pub mod schedule;
 pub mod settings;
+pub mod ui;

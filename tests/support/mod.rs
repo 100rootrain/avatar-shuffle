@@ -11,6 +11,9 @@ use avatar_shuffle::settings::Settings;
 use image::{DynamicImage, ImageFormat, Rgb, RgbImage};
 use serde_json::{Value, json};
 
+/// 진짜 연결 정보를 덮어쓰지 않게 따로 저장하는 이름
+pub const SAVED_AS: &str = "avatar-shuffle-preview";
+
 pub struct Request {
     /// `POST /me/avatars?select_avatar=false`
     pub line: String,
@@ -72,6 +75,7 @@ impl Server {
             gravatar: self.base.clone(),
             wordpress: self.base.clone(),
             cloudflare: self.base.clone(),
+            saved_as: SAVED_AS.into(),
         }))
     }
 
