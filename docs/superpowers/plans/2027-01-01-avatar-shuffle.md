@@ -34,7 +34,7 @@
 
 ### 작업 1: Worker
 
-**Files:** Create `worker/worker.js`, Test `worker/worker.test.mjs`
+**Files:** Create `worker/worker.mjs`, Test `worker/worker.test.mjs`
 
 **Interfaces:**
 - Produces: `export default { scheduled(controller, env) }`. 바인딩은 모두 문자열이다: `GRAVATAR_TOKEN`, `EMAIL_HASH`, `START`(밀리초), `EVERY`(30분 칸 수, 1~48).
