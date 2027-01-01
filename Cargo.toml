@@ -1,0 +1,33 @@
+[package]
+name = "avatar-shuffle"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+description = "GitHub 프로필 사진을 주기마다 무작위로 바꾸는 Windows 앱"
+license = "MIT"
+repository = "https://github.com/100rootrain/avatar-shuffle"
+publish = false
+
+[dependencies]
+gpui-kit = "=0.10.0"
+chrono = "0.4.45"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sha2 = "0.10.9"
+ureq = { version = "3.5.2", default-features = false, features = ["json", "multipart", "native-tls-no-default"] }
+# GPUI Kit과 ureq가 이미 쓰는 크레이트라 새로 받는 것은 없다
+futures = "0.3.34"
+getrandom = "0.4.4"
+image = { version = "0.25.10", default-features = false, features = ["bmp", "jpeg", "png", "webp"] }
+url = "2.5.9"
+
+[dev-dependencies]
+gpui-kit = { version = "=0.10.0", features = ["test-support"] }
+tempfile = "3.27.0"
+
+# 전체 디버그 정보를 넣으면 메모리 16GB PC에서 링크가 끊긴다. 줄 번호만 남긴다
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
