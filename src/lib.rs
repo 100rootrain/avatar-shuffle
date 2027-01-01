@@ -3,5 +3,6 @@
 pub mod api;
 pub mod cloudflare;
 pub mod gravatar;
+pub mod photo;
 pub mod schedule;
 pub mod settings;
