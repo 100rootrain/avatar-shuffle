@@ -39,13 +39,13 @@
 **Interfaces:**
 - Produces: `export default { scheduled(controller, env) }`. 바인딩은 모두 문자열이다: `GRAVATAR_TOKEN`, `EMAIL_HASH`, `START`(밀리초), `EVERY`(30분 칸 수, 1~48).
 
-- [ ] 실패하는 테스트: 가짜 `fetch`로 `scheduled`를 부른다.
+- [x] 실패하는 테스트: 가짜 `fetch`로 `scheduled`를 부른다.
   - 25가지 주기 모두 `START`부터 `EVERY * 30분` 간격으로만 바꾸고, 차례가 아니면 `fetch`를 부르지 않는다.
   - 사진 2~12장에서 한 바퀴 동안 모든 사진이 한 번씩 나오고, 같은 사진이 이어지지 않는다.
   - `EVERY=12`, `START`가 서울 자정이면 00, 06, 12, 18시에 바꾼다.
   - 사진이 한 장이거나 없으면 바꾸지 않는다. 지금 사진이 지워졌어도 다음 사진을 고른다.
   - Gravatar가 401을 주면 예외를 던진다(Cloudflare 실행 기록에 실패로 남는다).
-- [ ] `node --test worker/` 실패 확인 → 구현 → 통과 확인 → 커밋
+- [x] `node --test worker/` 실패 확인 → 구현 → 통과 확인 → 커밋
 
 ### 작업 2: 통신 (Gravatar, Cloudflare)
 
@@ -60,12 +60,12 @@
   - `photos(&Settings) -> Vec<Photo { image_id, image_url, selected }>`, `upload`, `select`, `delete`, `last_changed`, `picture(url) -> Vec<u8>`
   - `cloudflare_account(token) -> account_id`, `deploy(&Settings)`
 
-- [ ] 실패하는 테스트:
+- [x] 실패하는 테스트:
   - 로그인: `state`가 다른 요청은 무시하고 맞는 요청만 받는다. 거절하면 이유가 보인다. `stop`을 켜면 바로 끝난다. 이 계정의 것이 아닌 이메일은 거절한다.
   - 사진: 목록, 올리기(`select_avatar=false`, 지금 사진은 그대로), 바꾸기, 삭제. 401이면 `연결…`을 안내한다.
   - Cloudflare: 계정이 없거나 둘 이상이면 거절한다. `deploy`는 바인딩 4개와 cron `*/30 * * * *`을 보낸다. 실패하면 Cloudflare가 준 이유를 보여준다.
   - 시각: 6시간이면 다음은 06, 12, 18, 00시. 30분 칸에 걸친 시각, 놓친 차례 판단, `2시간 46분 뒤`, `내일 00:00`.
-- [ ] `cargo test` 실패 확인 → 구현 → 통과 확인 → 커밋
+- [x] `cargo test` 실패 확인 → 구현 → 통과 확인 → 커밋
 
 ### 작업 3: 사진 다듬기
 
@@ -74,8 +74,8 @@
 **Interfaces:**
 - Produces: `open(&Path) -> Result<DynamicImage, String>`(방향을 바로잡고 짧은 쪽을 1024px 이하로 줄인다), `crop(&DynamicImage, position: f32) -> DynamicImage`(긴 쪽의 위치 0~1), `encode(&DynamicImage) -> Result<(Vec<u8>, &'static str), String>`
 
-- [ ] 실패하는 테스트: 가로와 세로 사진의 처음·가운데·끝, 회전 정보가 있는 JPEG, 투명 PNG는 PNG, 불투명 PNG는 JPEG, 큰 사진은 1024px, 사진이 아닌 파일은 이유가 있는 오류
-- [ ] `cargo test photo` 실패 확인 → 구현 → 통과 확인 → 커밋
+- [x] 실패하는 테스트: 가로와 세로 사진의 처음·가운데·끝, 회전 정보가 있는 JPEG, 투명 PNG는 PNG, 불투명 PNG는 JPEG, 큰 사진은 1024px, 사진이 아닌 파일은 이유가 있는 오류
+- [x] `cargo test photo` 실패 확인 → 구현 → 통과 확인 → 커밋
 
 ### 작업 4: 창과 연결 화면
 
@@ -83,10 +83,10 @@
 
 **Interfaces:**
 - Consumes: 작업 2의 `Api`, `Settings`
-- Produces: `ui::AppView::new(Arc<Api>, Option<Settings>, window, cx)`, `connect::ConnectView`(이벤트 `Connected(Settings)`, `Cancelled`)
+- Produces: `ui::AppView::new(Arc<Api>, Option<Settings>, window, cx)`, `connect::ConnectView`(이벤트 `Connected(Settings)`. 취소하면 원래 설정을 보낸다)
 
-- [ ] 실패하는 UI 테스트: 두 곳을 모두 연결해야 `시작`이 켜진다. 연결하고 시작하면 Worker가 올라가고 메인 화면이 나온다. 실패 이유가 해당 칸에 보인다. 승인을 기다리다 취소할 수 있다.
-- [ ] `cargo test --test ui` 실패 확인 → 구현 → 통과 확인 → 커밋
+- [x] 실패하는 UI 테스트: 두 곳을 모두 연결해야 `시작`이 켜진다. 연결하고 시작하면 Worker가 올라가고 메인 화면이 나온다. 실패 이유가 해당 칸에 보인다. 승인을 기다리다 취소할 수 있다.
+- [x] `cargo test --test ui` 실패 확인 → 구현 → 통과 확인 → 커밋
 
 ### 작업 5: 메인 화면과 자르기
 
@@ -94,15 +94,15 @@
 
 **Interfaces:**
 - Consumes: 작업 2~4
-- Produces: `main_view::MainView`(이벤트 `Reconnect`), `crop::choose(image, place, window, cx) -> oneshot::Receiver<f32>`(취소하면 보낸 쪽이 사라진다)
+- Produces: `main_view::MainView`(이벤트 `Reconnect`), `crop::choose(image, size, place, window, cx) -> oneshot::Receiver<f32>`(취소하면 보낸 쪽이 사라진다)
 
-- [ ] 실패하는 UI 테스트: 사진을 골라 바꾸기, 지금 바꾸기, 물어본 뒤 삭제, 끌어다 놓아 자르고 올리기, 정사각형은 바로 올리기, 실패한 파일이 있어도 나머지 올리기, 주기 적용과 실패 시 되돌리기, 30분 안내, 사진이 없을 때와 한 장일 때, 놓친 차례 알림과 `다시 적용`, 연결이 끊겼을 때
-- [ ] 실패 확인 → 구현 → 통과 확인 → 실제 창을 밝은 테마와 어두운 테마로 확인 → 커밋
+- [x] 실패하는 UI 테스트: 사진을 골라 바꾸기, 지금 바꾸기, 물어본 뒤 삭제, 끌어다 놓아 자르고 올리기, 정사각형은 바로 올리기, 실패한 파일이 있어도 나머지 올리기, 주기 적용과 실패 시 되돌리기, 30분 안내, 사진이 없을 때와 한 장일 때, 놓친 차례 알림과 `다시 적용`, 연결이 끊겼을 때
+- [x] 실패 확인 → 구현 → 통과 확인 → 실제 창을 밝은 테마와 어두운 테마로 확인 → 커밋
 
 ### 작업 6: 배포 준비
 
 **Files:** Create `.github/workflows/test.yml`, `build.rs`, `assets/icon.ico`, `README.en.md`, Modify `README.md`
 
-- [ ] 테스트 워크플로(Windows): `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `node --test worker/`
-- [ ] README: 준비물, Gravatar 앱과 Cloudflare 토큰 만들기, GitHub에서 사진 지우기, 안 바뀔 때 볼 것, 저장하는 정보, 지우는 방법
-- [ ] 릴리스 빌드가 콘솔 창 없이 뜨는지 확인 → 커밋 → PR
+- [x] 테스트 워크플로(Windows): `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test`, `node --test worker/`
+- [x] README: 준비물, Gravatar 앱과 Cloudflare 토큰 만들기, GitHub에서 사진 지우기, 안 바뀔 때 볼 것, 저장하는 정보, 지우는 방법
+- [x] 릴리스 빌드가 콘솔 창 없이 뜨는지 확인 → 커밋 → PR
