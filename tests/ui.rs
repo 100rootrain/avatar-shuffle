@@ -471,6 +471,39 @@ fn cancelling_a_half_finished_reconnection_follows_the_worker(cx: &mut TestAppCo
 }
 
 #[gpui_kit::test]
+fn an_interval_is_applied_only_after_letting_go(cx: &mut TestAppContext) {
+    let server = Server::start(2);
+    let mut ui = Ui::open(&server, Some(6), cx);
+    // 12시간을 적용하는 사이에 다른 곳을 누르고, 적용이 끝날 때까지 놓지 않는다
+    let hold = |ui: &mut Ui, place: f32| {
+        ui.start(|window, cx| window.click("interval", cx));
+        ui.act(|window, cx| {
+            let track = window.find("interval").bounds();
+            let held = point(track.left() + track.size.width * place, track.center().y);
+            window.pointer_down(held, MouseButton::Left, cx);
+            held
+        })
+    };
+
+    let held = hold(&mut ui, 0.99);
+    assert_eq!(ui.label("interval-text"), "24시간마다");
+    assert_eq!(server.applied(), Some(24)); // 아직 12시간이다
+    ui.act(|window, cx| window.pointer_up(held, MouseButton::Left, cx));
+    assert_eq!(server.applied(), Some(48));
+
+    // 앞의 것이 거절당해도 누르고 있는 슬라이더를 되돌리지 않는다
+    server.state().refuse = vec![("PUT /accounts", 500, "")];
+    let held = hold(&mut ui, 0.01);
+    assert!(ui.has("interval-problem"));
+    assert_eq!(ui.label("interval-text"), "30분마다");
+    assert_eq!(server.applied(), Some(24));
+    server.state().refuse.clear();
+    ui.act(|window, cx| window.pointer_up(held, MouseButton::Left, cx));
+    assert_eq!(server.applied(), Some(1));
+    assert!(!ui.has("interval-problem"));
+}
+
+#[gpui_kit::test]
 fn thirty_minutes_comes_with_a_note(cx: &mut TestAppContext) {
     let server = Server::start(2);
     let mut ui = Ui::open(&server, Some(6), cx);

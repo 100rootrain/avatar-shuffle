@@ -53,6 +53,8 @@ pub struct MainView {
     checked: i64,
     refresh_at: i64,
     interval: Entity<SliderState>,
+    /// 슬라이더를 누르고 있다. 놓아야 고른 것이다
+    choosing: bool,
     applying: bool,
     interval_problem: Option<SharedString>,
     /// 사진을 올리거나 바꾸거나 지우는 중이면 그 설명
@@ -87,7 +89,8 @@ impl MainView {
                 .default_value(step)
         });
         let events = cx.subscribe_in(&interval, window, |this, _, event, window, cx| {
-            if let SliderEvent::Release(_) = event {
+            this.choosing = matches!(event, SliderEvent::Change(_));
+            if !this.choosing {
                 this.apply_interval(window, cx);
             }
             cx.notify();
@@ -119,6 +122,7 @@ impl MainView {
             checked: 0,
             refresh_at: 0,
             interval,
+            choosing: false,
             applying: false,
             interval_problem: None,
             busy: None,
@@ -443,7 +447,10 @@ impl MainView {
                     this.settings = settings; // 끝까지 못 했어도 Worker는 이 주기로 돈다
                     this.settings.unfinished = failure.is_some();
                 }
-                if this.chosen_every(cx) != every {
+                if this.choosing {
+                    // 슬라이더는 그대로 둔다. 놓으면 그때 고른 것을 적용한다
+                    this.interval_problem = failure.map(|failure| failure.problem.into());
+                } else if this.chosen_every(cx) != every {
                     this.apply_interval(window, cx); // 앞의 것이 실패했어도 그사이 고른 것을 적용한다
                 } else if let Some(failure) = failure {
                     this.interval_problem = Some(failure.problem.into());
