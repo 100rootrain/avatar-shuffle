@@ -31,8 +31,8 @@ impl Settings {
         })
     }
 
-    /// Worker에 적용하고 저장한다. `current`는 지금 쓰는 설정이다.
-    /// 이제부터 쓸 설정과, 끝까지 적용하지 못한 이유를 준다. 쓰던 Worker가 그대로면 설정은 없다
+    /// Worker에 적용하고 저장한다. `current`는 지금 저장된 설정이다.
+    /// 저장된 것이 바뀌었으면 바뀐 설정을, 끝까지 적용하지 못했으면 그 이유를 준다
     pub fn apply(
         &self,
         current: Option<&Self>,
@@ -97,16 +97,17 @@ async fn deploy_and_save(
         Ok(()) => (Some(done), None),
         Err(failure) if moving => (None, Some(failure.problem)),
         Err(failure) if failure.deployed => (Some(trying), Some(failure.problem)),
-        Err(failure) => {
-            _ = save(current.as_ref()).await; // 바뀐 것이 없으니 되돌린다
-            (None, Some(failure.problem))
-        }
+        // Worker는 그대로이니 되돌린다. 되돌리지 못하면 먼저 적어둔 것이 남는다
+        Err(Failure { problem, .. }) => match save(current.as_ref()).await {
+            Ok(()) => (None, Some(problem)),
+            Err(unsaved) => (Some(trying), Some(format!("{problem} {unsaved}"))),
+        },
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
 
     use futures::executor::block_on;
 
@@ -222,6 +223,22 @@ mod tests {
         ));
         assert!(used.is_none());
         assert_eq!(problem.as_deref(), Some("가득 참"));
+    }
+
+    #[test]
+    fn what_is_left_in_the_record_is_used_if_it_cannot_be_written_again() {
+        for (answer, problem) in [(Ok(()), "가득 참"), (Err("거절"), "거절 가득 참")] {
+            let first = Cell::new(true);
+            let save = async |_: Option<&Settings>| {
+                let saved = first.replace(false).then_some(());
+                saved.ok_or("가득 참".to_owned())
+            };
+            let deploy = async |_: &Settings| answer.map_err(|problem| problem.to_owned().into());
+            let (new, current) = (settings("a", 12, false), settings("a", 6, false));
+            let (used, reason) = block_on(deploy_and_save(new, Some(current), save, deploy));
+            assert_eq!(used.as_ref().map(brief).as_deref(), Some("a 12 못 마침"));
+            assert_eq!(reason.as_deref(), Some(problem));
+        }
     }
 
     #[test]

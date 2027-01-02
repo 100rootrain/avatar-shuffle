@@ -443,7 +443,7 @@ impl MainView {
             this.update_in(cx, |this, window, cx| {
                 this.applying = false;
                 if let Some(settings) = settings {
-                    this.settings = settings; // 끝까지 못 했어도 Worker는 이 주기로 돈다
+                    this.settings = settings; // 끝까지 못 했어도 저장된 대로 보여준다. 다시 켜도 같다
                 }
                 if let Some(waiting) = this.waiting.take().filter(|waiting| *waiting != every) {
                     this.apply_interval(waiting, window, cx); // 앞의 것이 실패했어도 그사이 고른 것을 적용한다
