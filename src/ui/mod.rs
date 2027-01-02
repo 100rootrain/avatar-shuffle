@@ -9,15 +9,18 @@ use gpui_kit::assets::{AllAssets, IconName};
 use gpui_kit::component::{ActiveTheme as _, Icon, Sizable as _, Theme, TitleBar, h_flex, v_flex};
 use gpui_kit::{
     App, AppContext as _, Bounds, Context, Div, Entity, Image, ImageFormat,
-    InteractiveElement as _, IntoElement, ParentElement as _, QuitMode, Render, Role, SharedString,
-    StatefulInteractiveElement, Styled, Subscription, TestSupportExt as _, TitlebarOptions, Window,
-    WindowBounds, WindowOptions, div, px, size,
+    InteractiveElement as _, IntoElement, KeyBinding, Menu, MenuItem, ParentElement as _, QuitMode,
+    Render, Role, SharedString, StatefulInteractiveElement, Styled, Subscription,
+    TestSupportExt as _, TitlebarOptions, Window, WindowBounds, WindowOptions, actions, div, px,
+    size,
 };
 
 use crate::api::Api;
 use crate::settings::Settings;
 use connect::{ConnectView, Connected};
 use main_view::{MainView, Reconnect};
+
+actions!(avatar_shuffle, [Quit]);
 
 /// 저장한 연결 정보를 읽어 창을 열고, 닫힐 때까지 돈다
 pub fn run(api: Arc<Api>) {
@@ -26,6 +29,13 @@ pub fn run(api: Arc<Api>) {
         .run(|cx| {
             gpui_kit::init(cx);
             cx.set_quit_mode(QuitMode::LastWindowClosed);
+            // Mac은 메뉴가 없으면 ⌘Q를 듣지 않는다. 메뉴는 먼저 등록한 단축키만 보여준다
+            if cx.platform_info().is_mac() {
+                cx.on_action(|_: &Quit, cx| cx.quit());
+                cx.bind_keys([KeyBinding::new("cmd-q", Quit, None)]);
+                cx.set_menus([Menu::new("avatar-shuffle")
+                    .items([MenuItem::action("avatar-shuffle 종료", Quit)])]);
+            }
             let saved = Settings::load(&api, cx);
             cx.spawn(async move |cx| {
                 let settings = saved.await;
