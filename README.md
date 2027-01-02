@@ -32,7 +32,7 @@ cargo run --release
 
 ## 처음 한 번 연결하기
 
-1. **GitHub**: [프로필 설정](https://github.com/settings/profile)에서 사진의 `Edit`를 누르고 `Remove photo`를 고릅니다. 직접 올린 사진이 있으면 Gravatar 사진이 보이지 않습니다.
+1. **GitHub**: [프로필 설정](https://github.com/settings/profile)에서 사진의 `Edit`를 누르고 `Revert to Gravatar`를 고릅니다. 없으면 `Remove photo`를 고릅니다. 직접 올린 사진이 있으면 Gravatar 사진이 보이지 않습니다.
 2. **Gravatar**: [개발자 화면](https://gravatar.com/developers/applications)에서 앱을 만듭니다. Redirect URL에는 `http://localhost`를 넣습니다. GitHub에 등록한 이메일과, 만든 앱의 Client ID와 Client Secret을 avatar-shuffle에 넣고 `Gravatar 연결…`을 누른 뒤 브라우저에서 승인합니다.
 3. **Cloudflare**: `Cloudflare에서 토큰 만들기`를 눌러 토큰을 만듭니다. 권한은 `Workers 스크립트: 편집`과 `계정 설정: 읽기`이고, 계정은 하나만 고릅니다. 토큰을 넣고 `Cloudflare 연결`을 누릅니다.
 4. `시작`을 누르고 사진을 두 장 이상 추가합니다.

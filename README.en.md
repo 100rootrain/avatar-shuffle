@@ -34,7 +34,7 @@ cargo run --release
 
 ## Connect once
 
-1. **GitHub**: in your [profile settings](https://github.com/settings/profile), click `Edit` on the picture and choose `Remove photo`. GitHub ignores Gravatar while you have an uploaded picture.
+1. **GitHub**: in your [profile settings](https://github.com/settings/profile), click `Edit` on the picture and choose `Revert to Gravatar`, or `Remove photo` if it is not there. GitHub ignores Gravatar while you have an uploaded picture.
 2. **Gravatar**: create an application on the [developer page](https://gravatar.com/developers/applications) with `http://localhost` as the redirect URL. Enter your GitHub email address, the Client ID and the Client Secret in the app, press `Gravatar 연결…` and approve it in the browser.
 3. **Cloudflare**: press `Cloudflare에서 토큰 만들기` and create a token with `Workers Scripts: Edit` and `Account Settings: Read` for one account. Paste it and press `Cloudflare 연결`.
 4. Press `시작` (Start) and add at least two photos.
