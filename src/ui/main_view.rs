@@ -56,6 +56,8 @@ pub struct MainView {
     /// 슬라이더를 누르고 있다. 놓아야 고른 것이다
     choosing: bool,
     applying: bool,
+    /// 적용하는 사이에 고른 주기. 앞의 것이 끝나면 이어서 적용한다
+    waiting: Option<i64>,
     interval_problem: Option<SharedString>,
     /// 사진을 올리거나 바꾸거나 지우는 중이면 그 설명
     busy: Option<SharedString>,
@@ -90,8 +92,8 @@ impl MainView {
         });
         let events = cx.subscribe_in(&interval, window, |this, _, event, window, cx| {
             this.choosing = matches!(event, SliderEvent::Change(_));
-            if !this.choosing {
-                this.apply_interval(window, cx);
+            if let SliderEvent::Release(value) = event {
+                this.apply_interval(every_at(value.end()), window, cx);
             }
             cx.notify();
         });
@@ -124,6 +126,7 @@ impl MainView {
             interval,
             choosing: false,
             applying: false,
+            waiting: None,
             interval_problem: None,
             busy: None,
             photos_problem: None,
@@ -419,14 +422,11 @@ impl MainView {
         Ok(true)
     }
 
-    fn chosen_every(&self, cx: &Context<Self>) -> i64 {
-        every_at(self.interval.read(cx).value().end())
-    }
-
-    /// 슬라이더에서 고른 주기를 적용한다. 적용하는 사이에 또 바꾸면 끝난 뒤 마지막 것을 적용한다
-    fn apply_interval(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let every = self.chosen_every(cx);
-        if !self.applying && every != self.settings.schedule.every {
+    /// 슬라이더를 놓아 고른 주기를 적용한다. 적용하는 사이에 또 고르면 끝난 뒤 마지막 것을 적용한다
+    fn apply_interval(&mut self, every: i64, window: &mut Window, cx: &mut Context<Self>) {
+        if self.applying {
+            self.waiting = Some(every);
+        } else if every != self.settings.schedule.every {
             self.apply(every, window, cx);
         }
     }
@@ -445,16 +445,16 @@ impl MainView {
                 if let Some(settings) = settings {
                     this.settings = settings; // 끝까지 못 했어도 Worker는 이 주기로 돈다
                 }
-                if this.choosing {
-                    // 슬라이더는 그대로 둔다. 놓으면 그때 고른 것을 적용한다
-                    this.interval_problem = problem.map(Into::into);
-                } else if this.chosen_every(cx) != every {
-                    this.apply_interval(window, cx); // 앞의 것이 실패했어도 그사이 고른 것을 적용한다
+                if let Some(waiting) = this.waiting.take().filter(|waiting| *waiting != every) {
+                    this.apply_interval(waiting, window, cx); // 앞의 것이 실패했어도 그사이 고른 것을 적용한다
                 } else if let Some(problem) = problem {
                     this.interval_problem = Some(problem.into());
-                    let step = step_of(this.settings.schedule.every);
-                    this.interval
-                        .update(cx, |interval, cx| interval.set_value(step, window, cx));
+                    // 누르고 있는 슬라이더는 그대로 둔다. 놓으면 그때 고른 것을 적용한다
+                    if !this.choosing {
+                        let step = step_of(this.settings.schedule.every);
+                        this.interval
+                            .update(cx, |interval, cx| interval.set_value(step, window, cx));
+                    }
                 }
                 cx.notify();
             })
@@ -501,7 +501,7 @@ impl MainView {
             .disabled(few || self.busy.is_some() || self.list().is_empty())
             .on_click(cx.listener(|this, _, _, cx| this.change_now(cx)));
 
-        let every = self.chosen_every(cx);
+        let every = every_at(self.interval.read(cx).value().end());
         // 30분이면 아래에 더 자세한 안내가 있다
         let late = every > 1
             && self
