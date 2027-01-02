@@ -55,6 +55,8 @@ pub struct MainView {
     interval: Entity<SliderState>,
     applying: bool,
     interval_problem: Option<SharedString>,
+    /// Worker는 바뀌었지만 예약이나 저장을 마치지 못했다. 끝까지 적용하면 지운다
+    unfinished: bool,
     /// 사진을 올리거나 바꾸거나 지우는 중이면 그 설명
     busy: Option<SharedString>,
     /// 그 일이 실패한 이유. 다음 일을 하거나 닫으면 지운다
@@ -121,6 +123,7 @@ impl MainView {
             interval,
             applying: false,
             interval_problem: None,
+            unfinished: false,
             busy: None,
             photos_problem: None,
             edits: 0,
@@ -438,14 +441,15 @@ impl MainView {
             let result = applied.await;
             this.update_in(cx, |this, window, cx| {
                 this.applying = false;
-                let problem = result.err();
-                if problem.is_none() {
-                    this.settings = settings;
+                let failure = result.err();
+                if failure.as_ref().is_none_or(|failure| failure.deployed) {
+                    this.settings = settings; // 끝까지 못 했어도 Worker는 이 주기로 돈다
+                    this.unfinished = failure.is_some();
                 }
                 if this.chosen_every(cx) != every {
                     this.apply_interval(window, cx); // 앞의 것이 실패했어도 그사이 고른 것을 적용한다
-                } else if let Some(problem) = problem {
-                    this.interval_problem = Some(problem.into());
+                } else if let Some(failure) = failure {
+                    this.interval_problem = Some(failure.problem.into());
                     let step = step_of(this.settings.schedule.every);
                     this.interval
                         .update(cx, |interval, cx| interval.set_value(step, window, cx));
@@ -781,14 +785,19 @@ impl MainView {
         // 확인한 시각을 기준으로 본다: 인터넷이 끊긴 동안 지나간 차례를 안 바뀌었다고 하지 않는다
         let missed =
             self.list().len() > 1 && self.settings.schedule.missed(self.checked, self.changed);
-        let bar = if missed {
+        let trouble = if self.unfinished {
+            Some(("unfinished", "주기를 끝까지 적용하지 못했습니다."))
+        } else {
+            missed.then_some(("missed", "정해둔 시각에 사진이 바뀌지 않았습니다."))
+        };
+        let bar = if let Some((id, text)) = trouble {
             StatusBar::new()
                 .left(
                     Icon::new(IconName::TriangleAlert)
                         .xsmall()
                         .text_color(cx.theme().warning),
                 )
-                .left(status("missed", "정해둔 시각에 사진이 바뀌지 않았습니다."))
+                .left(status(id, text))
                 .left(
                     Button::new("apply-again")
                         .outline()

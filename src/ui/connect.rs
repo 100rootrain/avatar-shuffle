@@ -183,7 +183,8 @@ impl ConnectView {
         cx.spawn(async move |this, cx| {
             let result = applied.await;
             this.update(cx, |this, cx| {
-                this.start = Step::after(result);
+                // 어디서 실패했든 이 화면에 남아 `시작`으로 처음부터 다시 적용한다
+                this.start = Step::after(result.map_err(|failure| failure.problem));
                 if let Step::Done(()) = this.start {
                     cx.emit(Connected(settings));
                 }

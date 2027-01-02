@@ -58,7 +58,7 @@
   - `api::Api::new(Hosts)`. 아래는 모두 `Api`의 메서드이고 실패는 화면에 보여줄 한국어 `String`이다.
   - `start_login(client_id) -> Login`(`Login::url()`을 브라우저로 연다), `finish_login(login, client_id, client_secret, email_hash, stop) -> token`
   - `photos(&Settings) -> Vec<Photo { image_id, image_url, selected }>`, `upload`, `select`, `delete`, `last_changed`, `picture(url) -> Vec<u8>`
-  - `cloudflare_account(token) -> account_id`, `deploy(&Settings)`
+  - `cloudflare_account(token) -> account_id`, `deploy(&Settings)`(실패에는 Worker가 이미 바뀌었는지도 담는다)
 
 - [x] 실패하는 테스트:
   - 로그인: `state`가 다른 요청은 무시하고 맞는 요청만 받는다. 거절하면 이유가 보인다. `stop`을 켜면 바로 끝난다. 이 계정의 것이 아닌 이메일은 거절한다.
@@ -96,7 +96,7 @@
 - Consumes: 작업 2~4
 - Produces: `main_view::MainView`(이벤트 `Reconnect`), `crop::choose(image, size, place, window, cx) -> oneshot::Receiver<f32>`(취소하면 보낸 쪽이 사라진다)
 
-- [x] 실패하는 UI 테스트: 사진을 골라 바꾸기, 지금 바꾸기, 물어본 뒤 삭제, 끌어다 놓아 자르고 올리기, 정사각형은 바로 올리기, 실패한 파일이 있어도 나머지 올리기, 주기 적용과 실패 시 되돌리기, 30분 안내, 사진이 없을 때와 한 장일 때, 놓친 차례 알림과 `다시 적용`, 연결이 끊겼을 때
+- [x] 실패하는 UI 테스트: 사진을 골라 바꾸기, 지금 바꾸기, 물어본 뒤 삭제, 끌어다 놓아 자르고 올리기, 정사각형은 바로 올리기, 실패한 파일이 있어도 나머지 올리기, 주기 적용과 실패 시 되돌리기(Worker가 이미 바뀌었으면 새 주기를 두고 `다시 적용`), 30분 안내, 사진이 없을 때와 한 장일 때, 놓친 차례 알림과 `다시 적용`, 연결이 끊겼을 때
 - [x] 실패 확인 → 구현 → 통과 확인 → 실제 창을 밝은 테마와 어두운 테마로 확인 → 커밋
 
 ### 작업 6: 배포 준비

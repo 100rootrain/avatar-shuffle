@@ -100,7 +100,7 @@ impl Server {
             .collect()
     }
 
-    /// Worker에 마지막으로 적용된 주기 (30분 칸 수)
+    /// Worker에 마지막으로 보낸 주기 (30분 칸 수). 거절한 것도 센다
     pub fn applied(&self) -> Option<i64> {
         let sent = self.sent("PUT /accounts/account1/workers/scripts/avatar-shuffle HTTP");
         let (_, rest) = sent.last()?.split_once(r#""name":"EVERY","text":""#)?;

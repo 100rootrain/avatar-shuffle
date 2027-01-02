@@ -292,21 +292,17 @@ fn deploy_explains_what_cloudflare_refused() {
         400,
         r#"{"success":false,"errors":[{"code":10063,"message":"You need a workers.dev subdomain"}],"messages":[],"result":null}"#,
     )];
-    assert!(
-        api.deploy(&settings)
-            .unwrap_err()
-            .contains("Workers & Pages")
-    );
+    let failure = api.deploy(&settings).unwrap_err();
+    assert!(failure.problem.contains("Workers & Pages"));
+    assert!(!failure.deployed);
     server.state().refuse = vec![(
         "PUT /accounts/account1/workers/scripts/avatar-shuffle/schedules",
         400,
         r#"{"success":false,"errors":[{"code":10072,"message":"too many cron triggers"}],"messages":[],"result":null}"#,
     )];
-    assert!(
-        api.deploy(&settings)
-            .unwrap_err()
-            .contains("too many cron triggers")
-    );
+    let failure = api.deploy(&settings).unwrap_err();
+    assert!(failure.problem.contains("too many cron triggers"));
+    assert!(failure.deployed); // 예약만 실패했고 Worker는 이미 바뀌었다
 }
 
 #[test]

@@ -390,6 +390,35 @@ fn a_refused_interval_goes_back(cx: &mut TestAppContext) {
             .contains("Cloudflare가 거절했습니다")
     );
     assert_eq!(ui.label("interval-text"), "3시간마다");
+    assert!(!ui.has("unfinished"));
+}
+
+#[gpui_kit::test]
+fn an_interval_the_worker_already_has_is_kept_until_it_is_finished(cx: &mut TestAppContext) {
+    let server = Server::start(2);
+    let mut ui = Ui::open(&server, Some(6), cx);
+    // Worker는 올라갔는데 그다음 일인 예약을 거절당했다
+    server.state().refuse = vec![(
+        "PUT /accounts/account1/workers/scripts/avatar-shuffle/schedules",
+        500,
+        "",
+    )];
+    ui.click("interval"); // 가운데는 12시간
+    assert_eq!(server.applied(), Some(24));
+    assert_eq!(ui.label("interval-text"), "12시간마다");
+    assert!(ui.has("interval-problem") && ui.has("unfinished"));
+
+    // 다른 주기를 고르다 거절당해도 마치지 못한 일은 남아 있다
+    server.state().refuse = vec![("PUT /accounts", 500, "")];
+    ui.act(|window, cx| window.press("right", cx));
+    assert_eq!(server.applied(), Some(26));
+    assert_eq!(ui.label("interval-text"), "12시간마다");
+    assert!(ui.has("unfinished"));
+
+    server.state().refuse.clear();
+    ui.click("apply-again");
+    assert_eq!(server.applied(), Some(24));
+    assert!(!ui.has("interval-problem") && !ui.has("unfinished"));
 }
 
 #[gpui_kit::test]

@@ -5,6 +5,7 @@ use gpui_kit::{App, AppContext as _, Task};
 use serde::{Deserialize, Serialize};
 
 use crate::api::Api;
+use crate::cloudflare::Failure;
 use crate::schedule::Schedule;
 
 /// `Debug`는 일부러 없다: 토큰이 로그나 오류 글에 섞이지 않게 한다.
@@ -28,7 +29,7 @@ impl Settings {
     }
 
     /// Worker에 적용하고, 성공하면 저장한다
-    pub fn apply(&self, api: &Arc<Api>, cx: &App) -> Task<Result<(), String>> {
+    pub fn apply(&self, api: &Arc<Api>, cx: &App) -> Task<Result<(), Failure>> {
         let bytes = serde_json::to_vec(self).expect("글자와 숫자뿐이다");
         let (api, settings) = (api.clone(), self.clone());
         cx.spawn(async move |cx| {
@@ -37,8 +38,11 @@ impl Settings {
                 .await?;
             cx.update(|cx| cx.write_credentials(&api.hosts.saved_as, "avatar-shuffle", &bytes))
                 .await
-                .map_err(|error| {
-                    format!("Cloudflare에는 적용했지만 이 PC에 저장하지 못했습니다. ({error})")
+                .map_err(|error| Failure {
+                    problem: format!(
+                        "Cloudflare에는 적용했지만 이 PC에 저장하지 못했습니다. ({error})"
+                    ),
+                    deployed: true,
                 })
         })
     }

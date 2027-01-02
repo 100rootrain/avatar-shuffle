@@ -12,6 +12,23 @@ use crate::settings::Settings;
 
 const WORKER: &str = include_str!("../worker/worker.mjs");
 
+/// 설정을 끝까지 적용하지 못한 이유
+#[derive(Debug)]
+pub struct Failure {
+    pub problem: String,
+    /// Worker는 이미 새 설정으로 돈다. 그 뒤의 예약이나 저장이 실패했다
+    pub deployed: bool,
+}
+
+impl From<String> for Failure {
+    fn from(problem: String) -> Self {
+        Self {
+            problem,
+            deployed: false,
+        }
+    }
+}
+
 impl Api {
     /// 토큰으로 Worker를 올릴 계정을 찾는다
     pub fn cloudflare_account(&self, token: &str) -> Result<String, String> {
@@ -39,7 +56,7 @@ impl Api {
     }
 
     /// Worker를 지금 설정으로 올린다. 이미 있으면 바꾼다
-    pub fn deploy(&self, settings: &Settings) -> Result<(), String> {
+    pub fn deploy(&self, settings: &Settings) -> Result<(), Failure> {
         let url = format!(
             "{}/accounts/{}/workers/scripts/avatar-shuffle",
             self.hosts.cloudflare, settings.account_id
@@ -73,9 +90,13 @@ impl Api {
         let form = Form::new()
             .part("metadata", metadata)
             .part("worker.mjs", worker);
-        read::<IgnoredAny>(put("").send(form))?;
-        read::<IgnoredAny>(put("/schedules").send_json(json!([{ "cron": "*/30 * * * *" }])))?;
-        Ok(())
+        read::<IgnoredAny>(put("").send(form))?; // 올리는 즉시 새 설정으로 돈다
+        read::<IgnoredAny>(put("/schedules").send_json(json!([{ "cron": "*/30 * * * *" }])))
+            .map(drop)
+            .map_err(|problem| Failure {
+                problem,
+                deployed: true,
+            })
     }
 }
 
