@@ -16,6 +16,9 @@ pub struct Settings {
     pub cloudflare_token: String,
     pub account_id: String,
     pub schedule: Schedule,
+    /// Worker는 이 설정으로 바뀌었지만 예약이나 저장을 마치지 못했다. 화면을 오가도 따라다니게 여기 두고, 저장하지는 않는다
+    #[serde(skip)]
+    pub unfinished: bool,
 }
 
 impl Settings {

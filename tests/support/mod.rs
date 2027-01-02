@@ -115,6 +115,7 @@ pub fn settings(schedule: Schedule) -> Settings {
         cloudflare_token: "cloudflare-token".into(),
         account_id: "account1".into(),
         schedule,
+        unfinished: false,
     }
 }
 

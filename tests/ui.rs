@@ -415,10 +415,59 @@ fn an_interval_the_worker_already_has_is_kept_until_it_is_finished(cx: &mut Test
     assert_eq!(ui.label("interval-text"), "12시간마다");
     assert!(ui.has("unfinished"));
 
+    // 연결 화면에 갔다가 취소해도 마찬가지다
+    ui.click("reconnect");
+    ui.click("cancel");
+    assert_eq!(ui.label("interval-text"), "12시간마다");
+    assert!(ui.has("unfinished"));
+
     server.state().refuse.clear();
     ui.click("apply-again");
     assert_eq!(server.applied(), Some(24));
     assert!(!ui.has("interval-problem") && !ui.has("unfinished"));
+}
+
+#[gpui_kit::test]
+fn cancelling_a_half_finished_reconnection_follows_the_worker(cx: &mut TestAppContext) {
+    let server = Server::start(2);
+    let mut ui = Ui::open(&server, Some(6), cx);
+    // 새 토큰으로 다시 연결하다 예약만 거절당하고 취소한다
+    let give_up = |ui: &mut Ui, account, schedules| {
+        server.state().accounts = vec![account];
+        server.state().refuse = vec![(schedules, 500, "")];
+        ui.click("reconnect");
+        ui.click("redo-cloudflare");
+        ui.fill("api-token", "new-token");
+        ui.click("connect-cloudflare");
+        ui.click("start");
+        assert!(ui.has("start-problem"));
+        ui.click("cancel");
+        server.state().refuse.clear();
+    };
+
+    // 다른 계정이었으면 쓰던 Worker는 그대로다
+    give_up(
+        &mut ui,
+        "account2",
+        "PUT /accounts/account2/workers/scripts/avatar-shuffle/schedules",
+    );
+    assert!(!ui.has("unfinished"));
+    ui.click("interval"); // 가운데는 12시간
+    assert_eq!(server.applied(), Some(24));
+
+    // 같은 계정이면 Worker는 이미 새 토큰으로 돈다
+    give_up(
+        &mut ui,
+        "account1",
+        "PUT /accounts/account1/workers/scripts/avatar-shuffle/schedules",
+    );
+    assert!(ui.has("unfinished"));
+    ui.click("apply-again");
+    assert!(!ui.has("unfinished"));
+    let state = server.state();
+    let last = state.requests.last().unwrap();
+    assert!(last.line.starts_with("PUT /accounts/account1/"));
+    assert_eq!(last.authorization, "Bearer new-token");
 }
 
 #[gpui_kit::test]

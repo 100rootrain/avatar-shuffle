@@ -50,7 +50,7 @@ impl<T> Step<T> {
 
 pub struct ConnectView {
     api: Arc<Api>,
-    /// 다시 연결하러 왔을 때의 설정
+    /// 다시 연결하러 왔으면, 취소할 때 돌아갈 설정
     current: Option<Settings>,
     email: Entity<InputState>,
     client_id: Entity<InputState>,
@@ -176,6 +176,7 @@ impl ConnectView {
             cloudflare_token: cloudflare_token.clone(),
             account_id: account_id.clone(),
             schedule: Schedule::new(every, Local::now()),
+            unfinished: false,
         };
         self.start = Step::Working;
         cx.notify();
@@ -183,6 +184,16 @@ impl ConnectView {
         cx.spawn(async move |this, cx| {
             let result = applied.await;
             this.update(cx, |this, cx| {
+                if let Some(current) = &mut this.current
+                    && current.account_id == settings.account_id
+                    && result.as_ref().is_err_and(|failure| failure.deployed)
+                {
+                    // 쓰던 Worker가 이미 바뀌었다. 취소해도 그 설정으로 돌아가 마저 적용하게 한다
+                    *current = Settings {
+                        unfinished: true,
+                        ..settings.clone()
+                    };
+                }
                 // 어디서 실패했든 이 화면에 남아 `시작`으로 처음부터 다시 적용한다
                 this.start = Step::after(result.map_err(|failure| failure.problem));
                 if let Step::Done(()) = this.start {

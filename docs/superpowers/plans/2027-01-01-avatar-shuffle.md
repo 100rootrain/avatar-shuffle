@@ -54,7 +54,7 @@
 **Interfaces:**
 - Produces:
   - `schedule::Schedule { start, every, applied: i64 }`, `Schedule::new(every, now)`, `next(now) -> i64`, `missed(now, changed) -> bool`
-  - `settings::Settings { gravatar_token, email_hash, cloudflare_token, account_id, schedule }`
+  - `settings::Settings { gravatar_token, email_hash, cloudflare_token, account_id, schedule, unfinished }`(`unfinished`는 저장하지 않는다)
   - `api::Api::new(Hosts)`. 아래는 모두 `Api`의 메서드이고 실패는 화면에 보여줄 한국어 `String`이다.
   - `start_login(client_id) -> Login`(`Login::url()`을 브라우저로 연다), `finish_login(login, client_id, client_secret, email_hash, stop) -> token`
   - `photos(&Settings) -> Vec<Photo { image_id, image_url, selected }>`, `upload`, `select`, `delete`, `last_changed`, `picture(url) -> Vec<u8>`
@@ -83,7 +83,7 @@
 
 **Interfaces:**
 - Consumes: 작업 2의 `Api`, `Settings`
-- Produces: `ui::AppView::new(Arc<Api>, Option<Settings>, window, cx)`, `connect::ConnectView`(이벤트 `Connected(Settings)`. 취소하면 원래 설정을 보낸다)
+- Produces: `ui::AppView::new(Arc<Api>, Option<Settings>, window, cx)`, `connect::ConnectView`(이벤트 `Connected(Settings)`. 취소하면 원래 설정을, 쓰던 Worker가 이미 바뀌었으면 바뀐 설정을 보낸다)
 
 - [x] 실패하는 UI 테스트: 두 곳을 모두 연결해야 `시작`이 켜진다. 연결하고 시작하면 Worker가 올라가고 메인 화면이 나온다. 실패 이유가 해당 칸에 보인다. 승인을 기다리다 취소할 수 있다.
 - [x] `cargo test --test ui` 실패 확인 → 구현 → 통과 확인 → 커밋
