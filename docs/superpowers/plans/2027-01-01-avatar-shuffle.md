@@ -54,7 +54,7 @@
 **Interfaces:**
 - Produces:
   - `schedule::Schedule { start, every, applied: i64 }`, `Schedule::new(every, now)`, `next(now) -> i64`, `missed(now, changed) -> bool`
-  - `settings::Settings { gravatar_token, email_hash, cloudflare_token, account_id, schedule, unfinished }`(`unfinished`는 저장하지 않는다)
+  - `settings::Settings { gravatar_token, email_hash, cloudflare_token, account_id, schedule, unfinished }`
   - `api::Api::new(Hosts)`. 아래는 모두 `Api`의 메서드이고 실패는 화면에 보여줄 한국어 `String`이다.
   - `start_login(client_id) -> Login`(`Login::url()`을 브라우저로 연다), `finish_login(login, client_id, client_secret, email_hash, stop) -> token`
   - `photos(&Settings) -> Vec<Photo { image_id, image_url, selected }>`, `upload`, `select`, `delete`, `last_changed`, `picture(url) -> Vec<u8>`

@@ -437,23 +437,21 @@ impl MainView {
         cx.notify();
         let mut settings = self.settings.clone();
         settings.schedule = Schedule::new(every, Local::now());
-        let applied = settings.apply(&self.api, cx);
+        let applied = settings.apply(Some(&self.settings), &self.api, cx);
         cx.spawn_in(window, async move |this, cx| {
-            let result = applied.await;
+            let (settings, problem) = applied.await;
             this.update_in(cx, |this, window, cx| {
                 this.applying = false;
-                let failure = result.err();
-                if failure.as_ref().is_none_or(|failure| failure.deployed) {
+                if let Some(settings) = settings {
                     this.settings = settings; // 끝까지 못 했어도 Worker는 이 주기로 돈다
-                    this.settings.unfinished = failure.is_some();
                 }
                 if this.choosing {
                     // 슬라이더는 그대로 둔다. 놓으면 그때 고른 것을 적용한다
-                    this.interval_problem = failure.map(|failure| failure.problem.into());
+                    this.interval_problem = problem.map(Into::into);
                 } else if this.chosen_every(cx) != every {
                     this.apply_interval(window, cx); // 앞의 것이 실패했어도 그사이 고른 것을 적용한다
-                } else if let Some(failure) = failure {
-                    this.interval_problem = Some(failure.problem.into());
+                } else if let Some(problem) = problem {
+                    this.interval_problem = Some(problem.into());
                     let step = step_of(this.settings.schedule.every);
                     this.interval
                         .update(cx, |interval, cx| interval.set_value(step, window, cx));

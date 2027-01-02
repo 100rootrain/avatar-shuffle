@@ -180,24 +180,19 @@ impl ConnectView {
         };
         self.start = Step::Working;
         cx.notify();
-        let applied = settings.apply(&self.api, cx);
+        let applied = settings.apply(self.current.as_ref(), &self.api, cx);
         cx.spawn(async move |this, cx| {
-            let result = applied.await;
+            let (settings, problem) = applied.await;
             this.update(cx, |this, cx| {
-                if let Some(current) = &mut this.current
-                    && current.account_id == settings.account_id
-                    && result.as_ref().is_err_and(|failure| failure.deployed)
-                {
-                    // 쓰던 Worker가 이미 바뀌었다. 취소해도 그 설정으로 돌아가 마저 적용하게 한다
-                    *current = Settings {
-                        unfinished: true,
-                        ..settings.clone()
-                    };
-                }
-                // 어디서 실패했든 이 화면에 남아 `시작`으로 처음부터 다시 적용한다
-                this.start = Step::after(result.map_err(|failure| failure.problem));
-                if let Step::Done(()) = this.start {
-                    cx.emit(Connected(settings));
+                match (settings, problem) {
+                    (Some(settings), None) => cx.emit(Connected(settings)),
+                    (settings, problem) => {
+                        if this.current.is_some() && settings.is_some() {
+                            this.current = settings; // 쓰던 Worker가 이미 바뀌었다. 취소해도 마저 적용하게 한다
+                        }
+                        // 어디서 실패했든 이 화면에 남아 `시작`으로 처음부터 다시 적용한다
+                        this.start = Step::Form(problem.map(Into::into));
+                    }
                 }
                 cx.notify();
             })
