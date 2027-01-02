@@ -119,6 +119,7 @@ fn open_home() -> Result<(Vec<TcpListener>, &'static str), String> {
             .collect()
     };
     // Gravatar 앱에 등록하는 주소(http://localhost)와 똑같은 80번을 먼저 쓴다. 다른 프로그램이 쓰고 있으면 포트를 붙인다.
+    // Mac은 일반 앱에 80번을 열어주지 않아 항상 포트를 붙인다.
     // 문서에는 등록한 주소와 같아야 한다고 나오지만, 서버는 등록한 주소로 시작하면 받아준다 (2027-01-02에 요청해 확인)
     let same = open(80);
     if same.len() == 2 {

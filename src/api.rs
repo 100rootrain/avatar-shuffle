@@ -10,7 +10,7 @@ pub struct Hosts {
     pub gravatar: String,
     pub wordpress: String,
     pub cloudflare: String,
-    /// Windows 자격 증명 관리자에 연결 정보를 저장하는 이름
+    /// Windows 자격 증명 관리자나 Mac 키체인에 연결 정보를 저장하는 이름
     pub saved_as: String,
 }
 
@@ -33,7 +33,7 @@ pub struct Api {
 
 impl Api {
     pub fn new(hosts: Hosts) -> Self {
-        // 회사 인증서까지 Windows가 믿는 것을 그대로 믿는다
+        // 회사 인증서까지 운영체제가 믿는 것을 그대로 믿는다
         let tls = TlsConfig::builder()
             .provider(TlsProvider::NativeTls)
             .root_certs(RootCerts::PlatformVerifier)
