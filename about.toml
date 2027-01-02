@@ -1,0 +1,16 @@
+# 릴리스에 넣을 라이선스 고지를 만드는 설정 (cargo about). 여기 없는 라이선스가 들어오면 릴리스가 멈춘다
+accepted = [
+    "Apache-2.0",
+    "MIT",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "CC0-1.0",
+    "Unicode-3.0",
+    "MPL-2.0",
+]
+targets = ["x86_64-pc-windows-msvc"]
+ignore-build-dependencies = true
+ignore-dev-dependencies = true
