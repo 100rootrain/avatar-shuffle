@@ -17,18 +17,15 @@ GitHub는 프로필 사진을 따로 올리지 않은 계정에 [Gravatar](https
 
 ## 준비물
 
-- Windows 10 또는 11
+- Windows 10 또는 11 (64비트)
 - GitHub에 등록한 이메일로 만든 [Gravatar 계정](https://gravatar.com)
 - [Cloudflare 계정](https://dash.cloudflare.com/sign-up)
-- [Rust](https://rustup.rs)와 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)의 C++ 도구. 설치 파일이 아직 없어서 직접 빌드합니다.
 
-## 실행
+## 설치
 
-```powershell
-git clone https://github.com/100rootrain/avatar-shuffle
-cd avatar-shuffle
-cargo run --release
-```
+[릴리스](https://github.com/100rootrain/avatar-shuffle/releases/latest)에서 `avatar-shuffle.exe`를 내려받아 실행합니다. 따로 설치하는 과정은 없습니다. 코드 서명이 없어 `Windows의 PC 보호`가 뜨면 `추가 정보`를 누르고 `실행`을 누릅니다.
+
+새 버전이 나오면 파일만 새로 받으면 됩니다. 연결 정보는 그대로 남습니다.
 
 ## 처음 한 번 연결하기
 
@@ -58,17 +55,23 @@ Client Secret은 연결할 때만 쓰고 저장하지 않습니다. 사진은 �
 1. Cloudflare의 Workers & Pages에서 `avatar-shuffle`을 지우고, 만든 API 토큰도 지웁니다. 다른 Cloudflare 계정으로 바꿔 연결했다면 예전 계정에서도 지웁니다.
 2. Windows 자격 증명 관리자의 `Windows 자격 증명`에서 `zed:url=https://github.com/100rootrain/avatar-shuffle`을 제거합니다. 앞의 `zed:url=`은 화면 라이브러리가 붙인 이름입니다.
 3. Gravatar 개발자 화면에서 앱을 지웁니다.
+4. `avatar-shuffle.exe`를 지웁니다.
 
 ## 개발
 
+[Rust](https://rustup.rs)와 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)의 C++ 도구가 필요합니다.
+
 ```powershell
+cargo run --release                  # 실제 계정으로 쓰기
 cargo run --example preview          # 계정 없이 가짜 서버로 화면 보기
 cargo test
 node --test worker/worker.test.mjs
 ```
 
+새 버전을 올리려면 `Cargo.toml`의 `version`을 올리고(`Cargo.lock`은 `cargo check`가 맞춥니다) 머지한 뒤, Actions에서 `릴리스`를 실행합니다. `gh workflow run release.yml`로도 됩니다. `avatar-shuffle.exe`를 빌드해 릴리스에 올립니다.
+
 화면은 [GPUI Kit](https://gpui-kit.com)으로 만들었습니다.
 
 ## 라이선스
 
-[MIT](LICENSE). 아이콘은 [Lucide](https://lucide.dev)(ISC)입니다.
+[MIT](LICENSE). 아이콘은 [Lucide](https://lucide.dev)(ISC)입니다. 실행 파일에 들어간 라이브러리의 라이선스는 릴리스의 `THIRD-PARTY-LICENSES.txt`에 있습니다.

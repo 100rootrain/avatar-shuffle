@@ -19,18 +19,15 @@ Free accounts are enough for both, and the app never signs in to GitHub. Every p
 
 ## Requirements
 
-- Windows 10 or 11
+- Windows 10 or 11 (64-bit)
 - A [Gravatar account](https://gravatar.com) for the email address you use on GitHub
 - A [Cloudflare account](https://dash.cloudflare.com/sign-up)
-- [Rust](https://rustup.rs) and the C++ tools from [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/), because there is no installer yet
 
-## Run
+## Install
 
-```powershell
-git clone https://github.com/100rootrain/avatar-shuffle
-cd avatar-shuffle
-cargo run --release
-```
+Download `avatar-shuffle.exe` from the [latest release](https://github.com/100rootrain/avatar-shuffle/releases/latest) and run it. There is no installer. The app is not code-signed, so if `Windows protected your PC` appears, click `More info` and then `Run anyway`.
+
+To update, just download the new file. Your connections are kept.
 
 ## Connect once
 
@@ -60,17 +57,23 @@ The Client Secret is used only while connecting and is not stored. Photos are re
 1. Delete `avatar-shuffle` under Workers & Pages in Cloudflare, and delete the API token. If you switched to another Cloudflare account, delete it in the old account too.
 2. In Windows Credential Manager, under `Windows Credentials`, remove `zed:url=https://github.com/100rootrain/avatar-shuffle`. The `zed:url=` prefix comes from the UI library.
 3. Delete the application on the Gravatar developer page.
+4. Delete `avatar-shuffle.exe`.
 
 ## Development
 
+You need [Rust](https://rustup.rs) and the C++ tools from [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/).
+
 ```powershell
+cargo run --release                  # use it with your real accounts
 cargo run --example preview          # see the UI with a fake server, no accounts needed
 cargo test
 node --test worker/worker.test.mjs
 ```
 
+To publish a new version, raise `version` in `Cargo.toml` (`cargo check` updates `Cargo.lock`), merge it, and run the `릴리스` (release) workflow from the Actions tab or with `gh workflow run release.yml`. It builds `avatar-shuffle.exe` and publishes it as a release.
+
 The UI is built with [GPUI Kit](https://gpui-kit.com).
 
 ## License
 
-[MIT](LICENSE). Icons are from [Lucide](https://lucide.dev) (ISC).
+[MIT](LICENSE). Icons are from [Lucide](https://lucide.dev) (ISC). The licenses of the libraries inside the executable are in `THIRD-PARTY-LICENSES.txt` on the release page.

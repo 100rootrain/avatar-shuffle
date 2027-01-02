@@ -1,0 +1,4 @@
+# 내려받은 exe가 Visual C++ 재배포 패키지(vcruntime140.dll)가 없는 PC에서도 켜지게 C 런타임을 넣는다.
+# RUSTFLAGS 환경 변수를 주면 이 설정은 무시된다. 릴리스 워크플로가 결과물을 확인한다.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]
