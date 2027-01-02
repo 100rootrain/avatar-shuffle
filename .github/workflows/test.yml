@@ -1,0 +1,30 @@
+name: 테스트
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      # 버전과 구성 요소는 rust-toolchain.toml을 따른다
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # main에서 만든 것만 저장하고, PR은 그것을 읽는다
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: node --test worker/worker.test.mjs

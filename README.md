@@ -1,5 +1,74 @@
 # avatar-shuffle
 
-사진을 여러 장 올려두면 GitHub 프로필 사진이 정한 주기마다 무작위로 바뀌는 Windows 앱입니다.
+[English](README.en.md)
 
-아직 만드는 중입니다.
+사진을 여러 장 올려두면 GitHub 프로필 사진이 정한 주기마다 무작위로 바뀝니다. 주기는 30분부터 24시간까지 고를 수 있고, PC를 꺼도 계속 바뀝니다.
+
+![메인 화면. 왼쪽에 지금 사진과 다음 교체까지 남은 시간, 오른쪽에 올려둔 사진이 있다](docs/main.png)
+
+## 어떻게 바뀌나요
+
+GitHub는 프로필 사진을 따로 올리지 않은 계정에 [Gravatar](https://gravatar.com) 사진을 보여줍니다. 그래서 이 앱은 두 가지를 합니다.
+
+- 사진을 정사각형으로 잘라 내 Gravatar에 올립니다.
+- 시간마다 그중 하나를 고르는 작은 프로그램(Worker)을 내 [Cloudflare](https://workers.cloudflare.com) 계정에 올립니다.
+
+둘 다 무료 계정이면 됩니다. GitHub에는 로그인하지 않습니다. 모든 사진이 한 번씩 나온 뒤에 순서를 새로 섞고, 같은 사진이 이어서 나오지 않습니다.
+
+## 준비물
+
+- Windows 10 또는 11
+- GitHub에 등록한 이메일로 만든 [Gravatar 계정](https://gravatar.com)
+- [Cloudflare 계정](https://dash.cloudflare.com/sign-up)
+- [Rust](https://rustup.rs)와 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)의 C++ 도구. 설치 파일이 아직 없어서 직접 빌드합니다.
+
+## 실행
+
+```powershell
+git clone https://github.com/100rootrain/avatar-shuffle
+cd avatar-shuffle
+cargo run --release
+```
+
+## 처음 한 번 연결하기
+
+1. **GitHub**: [프로필 설정](https://github.com/settings/profile)에서 사진의 `Edit`를 누르고 `Revert to Gravatar`를 고릅니다. 없으면 `Remove photo`를 고릅니다. 직접 올린 사진이 있으면 Gravatar 사진이 보이지 않습니다.
+2. **Gravatar**: [개발자 화면](https://gravatar.com/developers/applications)에서 앱을 만듭니다. Redirect URL에는 `http://localhost`를 넣습니다. GitHub에 등록한 이메일과, 만든 앱의 Client ID와 Client Secret을 avatar-shuffle에 넣고 `Gravatar 연결…`을 누른 뒤 브라우저에서 승인합니다.
+3. **Cloudflare**: `Cloudflare에서 토큰 만들기`를 눌러 토큰을 만듭니다. 권한은 `Workers 스크립트: 편집`과 `계정 설정: 읽기`이고, 계정은 하나만 고릅니다. 토큰을 넣고 `Cloudflare 연결`을 누릅니다.
+4. `시작`을 누르고 사진을 두 장 이상 추가합니다.
+
+## 사진이 바뀌지 않으면
+
+- GitHub는 사진을 1시간쯤 저장해 둡니다. Gravatar에서는 바뀌었는데 GitHub만 그대로면 조금 기다리세요. 주기가 30분이면 일부 사진은 GitHub에서 안 보일 수 있습니다.
+- GitHub에 직접 올린 사진이 있는지, 앱에 넣은 이메일이 GitHub에 등록한 이메일인지 확인하세요. 이메일이 여러 개면 기본 이메일로 해보세요.
+- 앱 아래쪽에 `정해둔 시각에 사진이 바뀌지 않았습니다.`가 보이면 `다시 적용`을 누르세요. 그래도 안 되면 Cloudflare의 Workers & Pages에서 `avatar-shuffle`의 로그를 보세요.
+
+## 저장하는 정보
+
+| 어디에 | 무엇을 |
+| --- | --- |
+| 이 PC의 Windows 자격 증명 관리자 | Gravatar 토큰, Cloudflare 토큰, 이메일의 SHA-256 해시, 주기 |
+| 내 Cloudflare Worker | Gravatar 토큰(암호화된 비밀 값), 이메일의 SHA-256 해시, 주기 |
+| 내 Gravatar | 올린 사진. 지금 쓰는 사진은 누구나 볼 수 있습니다 |
+
+Client Secret은 연결할 때만 쓰고 저장하지 않습니다. 사진은 새 파일로 만들어 올리므로 촬영 위치 같은 정보가 남지 않습니다. 앱은 Gravatar(WordPress.com)와 Cloudflare 말고는 아무 데도 접속하지 않습니다.
+
+## 그만 쓰기
+
+1. Cloudflare의 Workers & Pages에서 `avatar-shuffle`을 지우고, 만든 API 토큰도 지웁니다. 다른 Cloudflare 계정으로 바꿔 연결했다면 예전 계정에서도 지웁니다.
+2. Windows 자격 증명 관리자의 `Windows 자격 증명`에서 `zed:url=https://github.com/100rootrain/avatar-shuffle`을 제거합니다. 앞의 `zed:url=`은 화면 라이브러리가 붙인 이름입니다.
+3. Gravatar 개발자 화면에서 앱을 지웁니다.
+
+## 개발
+
+```powershell
+cargo run --example preview          # 계정 없이 가짜 서버로 화면 보기
+cargo test
+node --test worker/worker.test.mjs
+```
+
+화면은 [GPUI Kit](https://gpui-kit.com)으로 만들었습니다.
+
+## 라이선스
+
+[MIT](LICENSE). 아이콘은 [Lucide](https://lucide.dev)(ISC)입니다.
