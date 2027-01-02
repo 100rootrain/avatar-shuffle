@@ -87,8 +87,8 @@ test("바퀴 중간에 사진을 더하거나 지워도 있는 사진 중에서 
   }
 });
 
-test("사진이 없거나 지금 사진 한 장뿐이면 그대로 둔다", async () => {
-  for (const [ids, current] of [[[], null], [["p0"], "p0"]]) {
+test("사진이 두 장 미만이면 그대로 둔다", async () => {
+  for (const [ids, current] of [[[], null], [["p0"], "p0"], [["p0"], null]]) {
     const fake = gravatar(ids, current); // fetch를 바꿔 끼우므로 돌릴 때마다 새로 만든다
     await run(1, 1);
     assert.equal(fake.calls, 1);

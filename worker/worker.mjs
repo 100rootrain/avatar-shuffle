@@ -18,8 +18,8 @@ export default {
       return response;
     };
     const photos = await (await call(`?selected_email_hash=${env.EMAIL_HASH}`)).json();
+    if (photos.length < 2) return; // 앱에도 두 장부터 바뀐다고 적혀 있다
     const next = pick(slot / every, photos, env.START);
-    if (!next || next.selected) return;
     await call(`/${next.image_id}/email`, { method: "POST", body: JSON.stringify({ email_hash: env.EMAIL_HASH }) });
   },
 };
@@ -32,5 +32,5 @@ function pick(turn, photos, seed) {
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .map(([, photo]) => photo);
   const next = order[turn % order.length];
-  return next?.selected ? order[(turn + 1) % order.length] : next; // 지금 사진이면 그다음 사진
+  return next.selected ? order[(turn + 1) % order.length] : next; // 지금 사진이면 그다음 사진
 }
