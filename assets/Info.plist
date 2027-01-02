@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- cargo-packager가 만드는 Info.plist에 더한다. 적지 않으면 파일 고르기처럼 macOS가 그리는 창이 한국어 Mac에서도 영어로 뜬다 -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ko</string>
+		<string>en</string>
+	</array>
+</dict>
+</plist>

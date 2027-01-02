@@ -2,3 +2,8 @@
 # RUSTFLAGS 환경 변수를 주면 이 설정은 무시된다. 릴리스 워크플로가 결과물을 확인한다.
 [target.'cfg(all(windows, target_env = "msvc"))']
 rustflags = ["-C", "target-feature=+crt-static"]
+
+# Mac 실행 파일에 적히는 최소 버전. 정하지 않으면 11.0이 되는데, 화면 라이브러리(GPUI)는 macOS 12부터 지원한다.
+# Cargo.toml의 minimum-system-version, README와 같게 둔다
+[env]
+MACOSX_DEPLOYMENT_TARGET = "12.0"
