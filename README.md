@@ -31,7 +31,7 @@ GitHub는 프로필 사진을 따로 올리지 않은 계정에 [Gravatar](https
 
 ### Mac
 
-1. [릴리스](https://github.com/100rootrain/avatar-shuffle/releases/latest)에서 `avatar-shuffle_<버전>_aarch64.dmg`를 내려받아 열고, `avatar-shuffle`을 `응용 프로그램` 폴더로 끌어 옮깁니다.
+1. [릴리스](https://github.com/100rootrain/avatar-shuffle/releases/latest)에서 `avatar-shuffle_<버전>_aarch64.dmg`를 내려받아 열고, `avatar-shuffle`을 `Applications`(응용 프로그램) 폴더로 끌어 옮깁니다.
 2. 응용 프로그램 폴더에서 `avatar-shuffle`을 엽니다. 애플 개발자 서명이 없어 처음에는 열 수 없다는 안내가 뜹니다. `시스템 설정`의 `개인정보 보호 및 보안`에서 `그래도 열기`를 누릅니다.
 
 새 버전이 나오면 응용 프로그램 폴더의 앱을 새것으로 바꿉니다. 연결 정보는 그대로 남지만, 처음 열 때 macOS가 키체인에 저장된 정보를 써도 되는지 묻습니다. Mac 로그인 암호를 넣고 `항상 허용`을 누르세요. `거부`를 누르면 연결 화면이 나옵니다. 다시 연결하지 말고 앱을 껐다 켜서 `항상 허용`을 누르면 됩니다.
