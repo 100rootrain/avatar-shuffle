@@ -132,8 +132,12 @@ mod tests {
 
     #[test]
     fn a_quarter_hour_time_zone_still_matches_the_worker() {
-        let schedule = Schedule::new(2, at("2027-01-01T12:00:00+05:45"));
-        assert_eq!(schedule.start.rem_euclid(SLOT), 0);
+        // 네팔의 자정은 Worker가 깨어나는 두 시각 사이에 있어서 15분 이른 23:45에 바뀐다
+        let applied = at("2027-01-01T12:00:00+05:45");
+        assert_eq!(
+            Schedule::new(48, applied).next(applied.timestamp_millis()),
+            at("2027-01-01T23:45:00+05:45").timestamp_millis()
+        );
     }
 
     #[test]
