@@ -50,7 +50,7 @@ impl<T> Step<T> {
 
 pub struct ConnectView {
     api: Arc<Api>,
-    /// 다시 연결하러 왔으면, 취소할 때 돌아갈 설정
+    /// 지금 저장된 설정. 취소하면 이 설정으로 돌아간다. 처음이면 없다
     current: Option<Settings>,
     email: Entity<InputState>,
     client_id: Entity<InputState>,
@@ -187,8 +187,8 @@ impl ConnectView {
                 match (settings, problem) {
                     (Some(settings), None) => cx.emit(Connected(settings)),
                     (settings, problem) => {
-                        if this.current.is_some() && settings.is_some() {
-                            this.current = settings; // 쓰던 Worker가 이미 바뀌었다. 취소해도 마저 적용하게 한다
+                        if settings.is_some() {
+                            this.current = settings; // 저장된 것이 바뀌었다. 취소해도 마저 적용하게 한다
                         }
                         // 어디서 실패했든 이 화면에 남아 `시작`으로 처음부터 다시 적용한다
                         this.start = Step::Form(problem.map(Into::into));

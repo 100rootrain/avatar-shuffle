@@ -94,6 +94,24 @@ impl<'a> Ui<'a> {
         self.act(|window, _| window.find(id).disabled() == Some(true))
     }
 
+    /// Gravatar 칸을 채우고, 승인 화면이 열린 브라우저를 흉내 내 승인한다
+    fn log_in(&mut self) {
+        let _one = ONE_LOGIN.lock().unwrap_or_else(PoisonError::into_inner);
+        self.fill("email", "name@example.com");
+        self.fill("client-id", "157");
+        self.fill("client-secret", "secret");
+        self.start(|window, cx| window.click("connect-gravatar", cx));
+        let login = Url::parse(&self.cx.opened_url().unwrap()).unwrap();
+        let query = |name: &str| {
+            let (_, value) = login.query_pairs().find(|(key, _)| key == name).unwrap();
+            value.into_owned()
+        };
+        let answer = format!("{}/?code=a&state={}", query("redirect_uri"), query("state"));
+        let browser = thread::spawn(move || ureq::get(answer).call().unwrap());
+        self.cx.run_until_parked();
+        browser.join().unwrap();
+    }
+
     /// `사진 추가…`를 누르고 파일 고르기 창에서 이 파일들을 고른다
     fn add(&mut self, paths: &[PathBuf]) {
         self.click("add");
@@ -116,25 +134,11 @@ fn files(files: &[(&str, Vec<u8>)]) -> (tempfile::TempDir, Vec<PathBuf>) {
 
 #[gpui_kit::test]
 fn starting_needs_both_connections(cx: &mut TestAppContext) {
-    let _one = ONE_LOGIN.lock().unwrap_or_else(PoisonError::into_inner);
     let server = Server::start(3);
     let mut ui = Ui::open(&server, None, cx);
     assert!(ui.disabled("start") && ui.disabled("connect-gravatar"));
 
-    ui.fill("email", "name@example.com");
-    ui.fill("client-id", "157");
-    ui.fill("client-secret", "secret");
-    ui.start(|window, cx| window.click("connect-gravatar", cx));
-    // 승인 화면이 열린 브라우저를 흉내 낸다
-    let login = Url::parse(&ui.cx.opened_url().unwrap()).unwrap();
-    let query = |name: &str| {
-        let (_, value) = login.query_pairs().find(|(key, _)| key == name).unwrap();
-        value.into_owned()
-    };
-    let answer = format!("{}/?code=a&state={}", query("redirect_uri"), query("state"));
-    let browser = thread::spawn(move || ureq::get(answer).call().unwrap());
-    ui.cx.run_until_parked();
-    browser.join().unwrap();
+    ui.log_in();
     assert!(ui.has("gravatar-done") && !ui.has("email"));
     assert!(ui.disabled("start"));
 
@@ -146,6 +150,31 @@ fn starting_needs_both_connections(cx: &mut TestAppContext) {
     ui.click("start");
     assert_eq!(server.applied(), Some(6)); // 처음에는 3시간마다
     assert_eq!(ui.label("photo-count"), "사진 3장");
+}
+
+#[gpui_kit::test]
+fn a_half_finished_first_connection_is_kept_when_the_next_try_is_refused(cx: &mut TestAppContext) {
+    let server = Server::start(3);
+    let mut ui = Ui::open(&server, None, cx);
+    ui.log_in();
+    ui.fill("api-token", "cloudflare-token");
+    ui.click("connect-cloudflare");
+    assert!(!ui.has("cancel")); // 아직 돌아갈 곳이 없다
+
+    // 예약만 거절당하고, 다시 시작했더니 이번에는 올리는 것부터 거절당했다
+    for refused in [
+        "PUT /accounts/account1/workers/scripts/avatar-shuffle/schedules",
+        "PUT /accounts",
+    ] {
+        server.state().refuse = vec![(refused, 500, "")];
+        ui.click("start");
+        assert!(ui.has("start-problem"));
+    }
+    server.state().refuse.clear();
+    ui.click("cancel");
+    assert!(ui.has("unfinished"));
+    ui.click("apply-again");
+    assert!(!ui.has("unfinished"));
 }
 
 #[gpui_kit::test]
