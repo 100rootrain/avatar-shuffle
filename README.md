@@ -17,15 +17,24 @@ GitHub는 프로필 사진을 따로 올리지 않은 계정에 [Gravatar](https
 
 ## 준비물
 
-- Windows 10 또는 11 (64비트)
+- Windows 10 또는 11 (64비트) PC, 또는 macOS 12 이상인 Apple Silicon(M1 이상) Mac
 - GitHub에 등록한 이메일로 만든 [Gravatar 계정](https://gravatar.com)
 - [Cloudflare 계정](https://dash.cloudflare.com/sign-up)
 
 ## 설치
 
+### Windows
+
 [릴리스](https://github.com/100rootrain/avatar-shuffle/releases/latest)에서 `avatar-shuffle.exe`를 내려받아 실행합니다. 따로 설치하는 과정은 없습니다. 코드 서명이 없어 `Windows의 PC 보호`가 뜨면 `추가 정보`를 누르고 `실행`을 누릅니다.
 
 새 버전이 나오면 파일만 새로 받으면 됩니다. 연결 정보는 그대로 남습니다.
+
+### Mac
+
+1. [릴리스](https://github.com/100rootrain/avatar-shuffle/releases/latest)에서 `avatar-shuffle_<버전>_aarch64.dmg`를 내려받아 열고, `avatar-shuffle`을 `Applications`(응용 프로그램) 폴더로 끌어 옮깁니다.
+2. 응용 프로그램 폴더에서 `avatar-shuffle`을 엽니다. 애플 개발자 서명이 없어 처음에는 열 수 없다는 안내가 뜹니다. `시스템 설정`의 `개인정보 보호 및 보안`에서 `그래도 열기`를 누릅니다.
+
+새 버전이 나오면 응용 프로그램 폴더의 앱을 새것으로 바꿉니다. 연결 정보는 그대로 남지만, 처음 열 때 macOS가 키체인에 저장된 정보를 써도 되는지 묻습니다. Mac 로그인 암호를 넣고 `항상 허용`을 누르세요. `거부`를 누르면 연결 화면이 나옵니다. 다시 연결하지 말고 앱을 껐다 켜서 `항상 허용`을 누르면 됩니다.
 
 ## 처음 한 번 연결하기
 
@@ -44,31 +53,35 @@ GitHub는 프로필 사진을 따로 올리지 않은 계정에 [Gravatar](https
 
 | 어디에 | 무엇을 |
 | --- | --- |
-| 이 PC의 Windows 자격 증명 관리자 | Gravatar 토큰, Cloudflare 토큰, 이메일의 SHA-256 해시, 주기 |
+| 이 컴퓨터의 Windows 자격 증명 관리자나 Mac 키체인 | Gravatar 토큰, Cloudflare 토큰, 이메일의 SHA-256 해시, 주기 |
 | 내 Cloudflare Worker | Gravatar 토큰(암호화된 비밀 값), 이메일의 SHA-256 해시, 주기 |
 | 내 Gravatar | 올린 사진. 지금 쓰는 사진은 누구나 볼 수 있습니다 |
 
 Client Secret은 연결할 때만 쓰고 저장하지 않습니다. 사진은 새 파일로 만들어 올리므로 촬영 위치 같은 정보가 남지 않습니다. 앱은 Gravatar(WordPress.com)와 Cloudflare 말고는 아무 데도 접속하지 않습니다.
 
+같은 계정을 컴퓨터 두 대에서 연결하면 주기는 컴퓨터마다 따로 저장되고, 사진은 마지막에 적용한 주기로 바뀝니다.
+
 ## 그만 쓰기
 
 1. Cloudflare의 Workers & Pages에서 `avatar-shuffle`을 지우고, 만든 API 토큰도 지웁니다. 다른 Cloudflare 계정으로 바꿔 연결했다면 예전 계정에서도 지웁니다.
-2. Windows 자격 증명 관리자의 `Windows 자격 증명`에서 `zed:url=https://github.com/100rootrain/avatar-shuffle`을 제거합니다. 앞의 `zed:url=`은 화면 라이브러리가 붙인 이름입니다.
+2. 컴퓨터에 저장한 연결 정보를 지웁니다.
+   - Windows: 자격 증명 관리자의 `Windows 자격 증명`에서 `zed:url=https://github.com/100rootrain/avatar-shuffle`을 제거합니다. 앞의 `zed:url=`은 화면 라이브러리가 붙인 이름입니다.
+   - Mac: 터미널에서 `security delete-internet-password -s https://github.com/100rootrain/avatar-shuffle`을 실행합니다.
 3. Gravatar 개발자 화면에서 앱을 지웁니다.
-4. `avatar-shuffle.exe`를 지웁니다.
+4. `avatar-shuffle.exe`를 지웁니다. Mac에서는 응용 프로그램 폴더의 `avatar-shuffle`을 지웁니다.
 
 ## 개발
 
-[Rust](https://rustup.rs)와 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)의 C++ 도구가 필요합니다.
+[Rust](https://rustup.rs)가 필요합니다. Windows에는 [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)의 C++ 도구, Mac에는 Command Line Tools(`xcode-select --install`)도 있어야 합니다. 전체 Xcode는 없어도 됩니다.
 
-```powershell
+```sh
 cargo run --release                  # 실제 계정으로 쓰기
 cargo run --example preview          # 계정 없이 가짜 서버로 화면 보기
 cargo test
 node --test worker/worker.test.mjs
 ```
 
-새 버전을 올리려면 `Cargo.toml`의 `version`을 올리고(`Cargo.lock`은 `cargo check`가 맞춥니다) 머지한 뒤, Actions에서 `릴리스`를 실행합니다. `gh workflow run release.yml`로도 됩니다. `avatar-shuffle.exe`를 빌드해 릴리스에 올립니다.
+새 버전을 올리려면 `Cargo.toml`의 `version`을 올리고(`Cargo.lock`은 `cargo check`가 맞춥니다) 머지한 뒤, Actions에서 `릴리스`를 실행합니다. `gh workflow run release.yml`로도 됩니다. `avatar-shuffle.exe`와 Mac용 dmg를 빌드해 릴리스에 올립니다.
 
 화면은 [GPUI Kit](https://gpui-kit.com)으로 만들었습니다.
 

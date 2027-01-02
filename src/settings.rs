@@ -1,4 +1,4 @@
-//! 연결 정보와 주기. 토큰이 들어 있어 파일로 두지 않고 Windows 자격 증명 관리자에 통째로 저장한다.
+//! 연결 정보와 주기. 토큰이 들어 있어 파일로 두지 않고 Windows 자격 증명 관리자나 Mac 키체인에 통째로 저장한다.
 use std::sync::Arc;
 
 use gpui_kit::{App, AppContext as _, Task};
