@@ -1,9 +1,9 @@
 [package]
 name = "avatar-shuffle"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.100"
-description = "GitHub 프로필 사진을 주기마다 무작위로 바꾸는 Windows 앱"
+description = "GitHub 프로필 사진을 주기마다 무작위로 바꾸는 Windows·Mac 앱"
 license = "MIT"
 repository = "https://github.com/100rootrain/avatar-shuffle"
 publish = false
