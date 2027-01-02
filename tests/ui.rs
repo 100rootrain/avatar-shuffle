@@ -361,6 +361,23 @@ fn the_last_interval_chosen_is_applied(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn the_last_interval_is_applied_even_if_the_one_before_is_refused(cx: &mut TestAppContext) {
+    let server = Server::start(2);
+    let mut ui = Ui::open(&server, Some(6), cx);
+    server.state().refuse = vec![("PUT /accounts", 500, "")];
+    ui.start(|window, cx| window.click("interval", cx)); // 가운데는 12시간
+    ui.start(|window, cx| window.press("right", cx)); // 적용하는 사이에 13시간으로 바꾼다
+    while server.applied().is_none() {
+        assert!(ui.cx.executor().tick()); // 앞의 것이 거절당할 때까지만 진행한다
+    }
+    server.state().refuse.clear();
+    ui.cx.run_until_parked();
+    assert_eq!(ui.label("interval-text"), "13시간마다");
+    assert_eq!(server.applied(), Some(26));
+    assert!(!ui.has("interval-problem"));
+}
+
+#[gpui_kit::test]
 fn a_refused_interval_goes_back(cx: &mut TestAppContext) {
     let server = Server::start(2);
     let mut ui = Ui::open(&server, Some(6), cx);

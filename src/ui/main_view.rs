@@ -438,17 +438,17 @@ impl MainView {
             let result = applied.await;
             this.update_in(cx, |this, window, cx| {
                 this.applying = false;
-                match result {
-                    Ok(()) => {
-                        this.settings = settings;
-                        this.apply_interval(window, cx);
-                    }
-                    Err(problem) => {
-                        this.interval_problem = Some(problem.into());
-                        let step = step_of(this.settings.schedule.every);
-                        this.interval
-                            .update(cx, |interval, cx| interval.set_value(step, window, cx));
-                    }
+                let problem = result.err();
+                if problem.is_none() {
+                    this.settings = settings;
+                }
+                if this.chosen_every(cx) != every {
+                    this.apply_interval(window, cx); // 앞의 것이 실패했어도 그사이 고른 것을 적용한다
+                } else if let Some(problem) = problem {
+                    this.interval_problem = Some(problem.into());
+                    let step = step_of(this.settings.schedule.every);
+                    this.interval
+                        .update(cx, |interval, cx| interval.set_value(step, window, cx));
                 }
                 cx.notify();
             })
